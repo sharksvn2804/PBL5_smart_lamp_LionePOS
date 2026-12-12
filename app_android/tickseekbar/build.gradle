@@ -1,0 +1,21 @@
+apply plugin: 'com.android.library'
+
+// Local TickSeekBar module for the RainMaker project (AGP 7.2.2).
+android {
+    compileSdkVersion 30
+
+    defaultConfig {
+        minSdkVersion 14
+        targetSdkVersion 30
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+}
+
+// Retained because the original library source uses legacy support APIs.
+dependencies {
+    implementation 'androidx.annotation:annotation:1.2.0'
+}

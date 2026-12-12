@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/den_charcoal"
+    android:fitsSystemWindows="true"
+    tools:context="com.espressif.ui.activities.EspMainActivity">
+
+    <!-- Ảnh nền thành phố -->
+    <ImageView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:src="@drawable/city_night"
+        android:scaleType="centerCrop"
+        android:importantForAccessibility="no" />
+
+    <!-- Lớp phủ tối nhẹ -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#3314273D"
+        android:importantForAccessibility="no" />
+
+    <!-- Nội dung ứng dụng -->
+    <RelativeLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <androidx.coordinatorlayout.widget.CoordinatorLayout
+            android:id="@+id/frame_container"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_above="@id/bottom_navigation_view">
+
+            <include layout="@layout/app_actionbar" />
+
+            <androidx.viewpager.widget.ViewPager
+                android:id="@+id/view_pager"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                app:layout_behavior="@string/appbar_scrolling_view_behavior" />
+
+        </androidx.coordinatorlayout.widget.CoordinatorLayout>
+
+        <com.google.android.material.bottomnavigation.BottomNavigationView
+            android:id="@+id/bottom_navigation_view"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_alignParentBottom="true"
+            android:background="#DD14273D"
+            app:itemIconTint="@color/den_navigation"
+            app:itemTextColor="@color/den_navigation"
+            app:labelVisibilityMode="labeled"
+            app:menu="@menu/menu_bottom_tabs" />
+
+    </RelativeLayout>
+
+</FrameLayout>
