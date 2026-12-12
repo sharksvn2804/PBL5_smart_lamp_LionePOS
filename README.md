@@ -1,8 +1,18 @@
 # LionePOS — Đèn ngủ thông minh ESP32-C3
 
-Dự án PBL5 sử dụng **ESP32-C3 DevKitM-1** để điều khiển vòng **24 LED WS2812 RGB**, kết hợp cảm biến chuyển động **HC-SR501**, cảm biến ánh sáng **BH1750/GY-302** và cảm biến chạm **TTP223**. Điều khiển từ điện thoại qua ESP RainMaker hoặc chạm trực tiếp trên đèn.
+Dự án PBL5 sử dụng **ESP32-C3 DevKitM-1**, vòng **24 LED WS2812 RGB**, cảm biến chuyển động **HC-SR501**, cảm biến ánh sáng **BH1750** và cảm biến chạm **TTP223**. Ứng dụng Android **LionePOS** được tùy biến từ ESP RainMaker để điều khiển đèn.
 
-Tài liệu mô tả cấu hình chân và bản firmware gần nhất của dự án. Khi sửa chân, ngưỡng hoặc thời gian trong mã nguồn, cần cập nhật README tương ứng. Các phần Insights, OTA và light-sleep cần được cấu hình và kiểm tra trên thiết bị, không chỉ khai báo thư viện.
+> **Chọn đúng thư mục trước khi chạy:** firmware ESP-IDF nằm **ngay tại thư mục gốc repository**, nơi có `CMakeLists.txt`, `sdkconfig`, `main/` và `components/`. App Android là project riêng trong **`app_android/`**. Không chạy `idf.py` bên trong `main/` hoặc `app_android/`; không tìm thêm đường dẫn `final/firmware/` trong repo này.
+
+## Bắt đầu nhanh
+
+1. Trên trang repository, chọn **Code → Download ZIP**, giải nén toàn bộ. Ví dụ đặt thư mục gốc dự án thành `D:\PBL5\LionePOS`.
+2. Cài/kích hoạt **ESP-IDF v6.0.2**, tải checkout **ESP RainMaker** và đặt `RMAKER_PATH` theo mục 6–7.
+3. Mở **ESP-IDF Command Prompt**, vào thư mục gốc repo, build rồi flash ESP32-C3.
+4. Mở **`app_android/`** bằng Android Studio để build/cài LionePOS; xem mục 8. Nếu chỉ muốn thử firmware, có thể dùng ứng dụng ESP RainMaker tương thích với cùng dịch vụ cloud.
+5. Thêm đèn trong app, cấu hình Wi-Fi **2,4 GHz**, chờ PIR ổn định rồi thử các chức năng theo mục 9.
+
+**Hai bản build độc lập:** `idf.py build` tạo firmware cho ESP32; Android Studio/Gradle tạo APK cho điện thoại. Build một bên không tự cập nhật bên còn lại.
 
 ## 1. Chức năng
 
@@ -120,37 +130,89 @@ Cách khuyến nghị cho LED cấp 5V:
 - `DO`/`DOUT` để trống nếu không nối tiếp một vòng LED khác.
 - Dùng dây nguồn LED đủ tiết diện; không cho dòng công suất LED đi vòng qua board ESP32.
 
-## 5. Những file cần có trong repository
+## 5. Cấu trúc repository và cách tải mã nguồn
 
-Mở terminal tại thư mục chứa `CMakeLists.txt` cấp project và `sdkconfig`.
+### 5.1. Cấu trúc thư mục
 
-| Đường dẫn | Vai trò |
-|---|---|
-| `CMakeLists.txt` | Project ESP-IDF, target ESP32-C3 và đường dẫn RainMaker |
-| `sdkconfig` | Cấu hình hiện tại |
-| `sdkconfig.defaults` | Cấu hình mặc định nếu dự án sử dụng |
-| `partitions.csv` | Cần đưa lên nếu `sdkconfig` chọn bảng partition tùy chỉnh này |
-| `main/CMakeLists.txt` | Danh sách file C và component phụ thuộc |
-| `main/idf_component.yml` | Manifest cho các component do Component Manager quản lý |
-| `dependencies.lock` | Giữ phiên bản dependency đã resolve nếu dự án sử dụng Component Manager |
-| `main/app_main.c` | Khởi tạo hệ thống, RainMaker, Insights, PM, OTA |
-| `main/hardware.c`, `main/hardware.h` | Driver và cấu hình chân |
-| `main/lamp.c`, `main/lamp.h` | Tham số đèn và logic điều khiển |
-| `main/touch_input.c`, `main/touch_input.h` | Nhận cử chỉ TTP223 |
-| `main/night_pm.c`, `main/night_pm.h` | Quản lý nguồn |
-| `main/night_diagnostics.c`, `main/night_diagnostics.h` | Diagnostics/Insights và kiểm tra layout OTA |
-| `components/app_wifi/` | Cấu hình Wi-Fi/provisioning của dự án |
+Các mục chính ở **thư mục gốc repository**:
 
-Không cần upload `build/`, cache IDE hoặc môi trường Python. Nếu repository mới chỉ có `components/app_wifi`, `main`, `CMakeLists.txt`, `sdkconfig`, hãy kiểm tra các manifest và bảng partition được cấu hình có được đưa lên đầy đủ hay chưa.
+```text
+LionePOS/                         ← thư mục gốc firmware; tên có thể khác sau khi tải
+├── app_android/                  ← project Android LionePOS
+├── artifacts/                    ← sản phẩm build/tệp đính kèm nếu được cung cấp
+├── components/
+│   └── app_wifi/                 ← component Wi-Fi/provisioning nội bộ
+├── docs/                         ← tài liệu, sơ đồ, hình ảnh của dự án
+├── main/                         ← mã nguồn firmware ESP32-C3
+│   ├── CMakeLists.txt
+│   ├── idf_component.yml
+│   ├── app_main.c
+│   ├── hardware.c / hardware.h
+│   ├── lamp.c / lamp.h
+│   ├── touch_input.c / touch_input.h
+│   ├── night_pm.c / night_pm.h
+│   └── night_diagnostics.c / night_diagnostics.h
+├── CMakeLists.txt                ← chạy idf.py tại thư mục chứa file này
+├── README.md
+├── dependencies.lock
+├── partitions.csv
+└── sdkconfig
+```
+
+Các tên file trong `main/` là các module mà bản firmware được mô tả trong tài liệu sử dụng. Nếu bản tải về thiếu file mà `main/CMakeLists.txt` đăng ký, cần lấy lại đầy đủ cùng một phiên bản mã nguồn. `sdkconfig.defaults` chỉ cần giữ nếu bản repo/release có cung cấp; không bắt buộc tự tạo thêm.
+
+GitHub có thể hiển thị `components/app_wifi` trên cùng một dòng do gộp thư mục. Khi tải về, đường dẫn thực vẫn là `components\app_wifi`.
+
+### 5.2. Tải bằng ZIP — cách dễ nhất
+
+1. Mở trang repository GitHub của dự án, chọn branch hoặc release muốn sử dụng.
+2. Bấm **Code → Download ZIP** để lấy **toàn bộ repository**.
+3. Dùng **Extract All/Giải nén tất cả**. Không build trực tiếp từ cửa sổ xem tệp ZIP.
+4. Có thể đổi tên thư mục đã giải nén thành `LionePOS` và đặt tại `D:\PBL5\LionePOS` để dùng nguyên các đường dẫn ví dụ bên dưới.
+5. Mở thư mục đó và xác nhận nhìn thấy cùng lúc `CMakeLists.txt`, `sdkconfig`, `main/`, `components/` và `app_android/`.
+
+**Không chỉ tải riêng `main/`, file C hoặc thư mục `artifacts/`.** Firmware cần cả cấu hình CMake, dependency manifest, lockfile, component Wi-Fi và partition table của cùng phiên bản.
+
+Nếu repo sử dụng Git submodule, ZIP không cung cấp nội dung đầy đủ của submodule; khi đó dùng cách Git dưới đây. Checkout `esp-rainmaker` ngoài dự án cũng cần được chuẩn bị riêng theo mục 6.2.
+
+### 5.3. Tải bằng Git
+
+Trên GitHub chọn **Code → HTTPS → Copy URL**, sau đó chạy trong CMD:
+
+```bat
+cd /d "D:\PBL5"
+git clone --recursive <REPOSITORY_URL> LionePOS
+cd LionePOS
+git submodule update --init --recursive
+```
+
+Thay **toàn bộ** `<REPOSITORY_URL>` bằng URL HTTPS vừa sao chép, bỏ cả dấu `<` và `>`; không dán nguyên placeholder vào CMD. Nếu chưa có `D:\PBL5`, tạo thư mục đó trước. Không clone đè vào một thư mục `LionePOS` đã có dữ liệu.
+
+Muốn cập nhật checkout đã có, giữ lại thay đổi riêng của bạn trước, rồi chạy tại thư mục gốc:
+
+```bat
+git pull --ff-only
+git submodule update --init --recursive
+```
+
+### 5.4. Các thư mục được tạo khi build
+
+- `build/`: CMake/Ninja tạo ra; không cần tải từ máy người khác.
+- `managed_components/`: Component Manager tải dựa trên `idf_component.yml` và `dependencies.lock`; cần Internet ở lần resolve đầu.
+- `.gradle/` và các thư mục Android `build/`: Gradle tạo ra.
+
+Giữ `dependencies.lock` của bản repo. Không xóa lockfile để chữa mọi lỗi dependency, và không tự sửa mã nguồn trong `managed_components/` làm cách cài đặt thông thường.
 
 ## 6. Chuẩn bị môi trường
 
-- Cài Git và ESP-IDF bằng hướng dẫn chính thức của Espressif.
-- Môi trường được dùng trong quá trình phát triển dự án là **ESP-IDF v6.0.2**, target **ESP32-C3**. Không mặc định dùng ESP-IDF 4.3.2 từ ví dụ gốc trong sách cho bản firmware này.
-- Mở **ESP-IDF Command Prompt** trên Windows để có `idf.py` và toolchain trong PATH.
-- Giữ manifest, lockfile và phiên bản RainMaker của bản dự án đã build được. Chưa có commit RainMaker/lockfile hoàn chỉnh trong các nguồn dùng để soạn README này, nên không khẳng định checkout mới nhất nào cũng tương thích.
+### 6.1. ESP-IDF và công cụ
 
-Kiểm tra terminal:
+- Board: **ESP32-C3 DevKitM-1**, target **`esp32c3`**.
+- Phiên bản ESP-IDF đã dùng trong các log phát triển dự án: **v6.0.2**. Đây là mốc môi trường để tái lập; không dùng mặc định ESP-IDF 4.x theo ví dụ gốc trong sách.
+- Cài Git, ESP-IDF cùng toolchain/Python được trình cài đặt hỗ trợ và driver USB-UART nếu máy chưa nhận board.
+- Dùng **ESP-IDF Command Prompt** hoặc terminal ESP-IDF trong VS Code đã kích hoạt đúng bộ công cụ. CMD thường chưa kích hoạt IDF sẽ không tìm được `idf.py`.
+
+Kiểm tra:
 
 ```bat
 idf.py --version
@@ -158,104 +220,175 @@ python --version
 git --version
 ```
 
-### 6.1. RainMaker
+Kết quả đầu tiên cần đúng ESP-IDF bạn định dùng. Không cài ngẫu nhiên thêm Python/toolchain riêng nếu môi trường ESP-IDF đã cung cấp chúng.
 
-Nếu đã có checkout `esp-rainmaker`, dùng lại nó. Nếu cần tải mới, thực hiện ở thư mục làm việc mong muốn:
+### 6.2. Checkout ESP RainMaker ngoài dự án
+
+Với cấu hình CMake đọc `RMAKER_PATH`, đặt RainMaker cạnh repo để dễ quản lý:
+
+```text
+D:\PBL5\
+├── LionePOS\          ← mã dự án vừa tải
+└── esp-rainmaker\     ← dependency bên ngoài
+```
+
+Nếu đã có checkout RainMaker từng build thành công với dự án, dùng lại checkout đó. Nếu chưa có:
 
 ```bat
+cd /d "D:\PBL5"
 git clone --recursive https://github.com/espressif/esp-rainmaker.git
 ```
 
-Lệnh trên lấy checkout mới tại thời điểm tải, chưa bảo đảm tương thích với bản dự án này. Người duy trì nên chốt commit đã build được rồi ghi nó vào tài liệu/release. Với một checkout đã chọn đúng phiên bản, tải đủ submodule:
+Sau khi tải hoặc chuyển sang revision phù hợp:
 
 ```bat
 git -C "D:\PBL5\esp-rainmaker" submodule update --init --recursive
 ```
 
-Các đường dẫn `D:\PBL5\...` trong README là ví dụ; thay bằng đường dẫn thực tế trên máy.
+**Lưu ý phiên bản:** README nguồn chưa chốt commit/tag RainMaker đã kiểm thử. Lệnh clone mặc định lấy branch hiện tại nên chưa bảo đảm cùng phiên bản dependency như máy phát triển. Nếu release cung cấp commit/tag, checkout đúng revision đó rồi cập nhật submodule; không tự nâng toàn bộ dependency lên bản mới nhất chỉ để build.
 
-## 7. Build, nạp và xem log
+Nếu manifest/CMake của một release đã chuyển sang dùng RainMaker hoàn toàn qua Component Manager, làm theo release đó; không đồng thời thêm một bản RainMaker trùng tên từ checkout ngoài.
 
-### 7.1. Đi tới thư mục firmware
+## 7. Build, flash và monitor firmware
 
-Trong ESP-IDF Command Prompt:
+Các lệnh CMD bên dưới giả sử repo nằm ở `D:\PBL5\LionePOS`, RainMaker nằm ở `D:\PBL5\esp-rainmaker`. Thay đường dẫn nếu máy bạn khác.
 
-```bat
-cd /d "D:\PBL5\firmware"
-```
+### 7.1. Vào đúng thư mục và đặt RMAKER_PATH
 
-Thư mục này phải chứa `CMakeLists.txt` cấp project, `sdkconfig` và thư mục `main`.
-
-### 7.2. Đặt đường dẫn RainMaker
-
-**CMD:**
+Mở **ESP-IDF Command Prompt**, chạy:
 
 ```bat
+cd /d "D:\PBL5\LionePOS"
 set "RMAKER_PATH=D:\PBL5\esp-rainmaker"
+dir CMakeLists.txt sdkconfig main\CMakeLists.txt main\idf_component.yml partitions.csv dependencies.lock
+dir "%RMAKER_PATH%\components\esp_rainmaker\CMakeLists.txt"
 ```
 
-**PowerShell:**
+Các lệnh `dir` phải tìm thấy các file tương ứng. Nếu không thấy, kiểm tra xem bạn có đang ở lớp thư mục cha của ZIP đã giải nén hay không.
+
+Tên biến chính xác là **`RMAKER_PATH`**, không phải `RAIMAKER_PATH`. Cú pháp `set "TÊN=giá trị"` tránh đưa khoảng trắng cuối dòng vào đường dẫn. Biến chỉ có hiệu lực trong terminal đang đặt; mở terminal mới phải đặt lại.
+
+Nếu dùng **PowerShell đã kích hoạt ESP-IDF**, dùng cú pháp khác:
 
 ```powershell
+Set-Location "D:\PBL5\LionePOS"
 $env:RMAKER_PATH = "D:\PBL5\esp-rainmaker"
+Test-Path "$env:RMAKER_PATH/components/esp_rainmaker/CMakeLists.txt"
 ```
 
-Tên đúng là **`RMAKER_PATH`**, không phải `RAIMAKER_PATH`. Biến chỉ áp dụng cho cửa sổ terminal đang đặt nó. Đường dẫn phải trỏ tới thư mục chứa:
+`Test-Path` cần trả về `True`. Không dùng lệnh `set` của CMD để đặt biến môi trường trong PowerShell.
 
-```text
-components/esp_rainmaker/CMakeLists.txt
-```
+### 7.2. Cấu hình và build
 
-Nếu CMakeLists hiện tại hard-code đường dẫn của máy cũ, sửa nó để đọc biến trên hoặc chỉnh đường dẫn đúng trên máy mới.
-
-### 7.3. Kiểm tra cấu hình và build
+Tại **thư mục gốc repository**:
 
 ```bat
-idf.py menuconfig
 idf.py reconfigure
 idf.py build
 ```
 
-- Giữ target `esp32c3`; bản CMake của dự án đã đặt target này.
-- Nếu đang dùng `sdkconfig` đã chạy được, không cần chạy lại `set-target` hoặc xóa cấu hình chỉ để build.
-- Chỉ với project mới cần thiết lập target lại, có thể dùng `idf.py set-target esp32c3`; lệnh này tái tạo cấu hình target, nên sao lưu cấu hình trước khi dùng.
-- Giữ các dependency `led_strip`, `esp_rainmaker`, `esp_insights`, `esp_diagnostics`, `qrcode` và `app_wifi` theo nhu cầu thực tế của mã nguồn. Đừng thêm cùng một component vừa từ checkout ngoài vừa từ managed component nếu chưa xử lý override.
+Lần đầu Component Manager có thể cần thời gian tải dependency. File đúng là **`main/idf_component.yml`**; `dependencies.lock` không thay thế manifest này. Không cần tự chép `led_strip`, `qrcode`, Insights hoặc Diagnostics từ một project khác.
 
-Sau khi build thành công, thư mục `build/` có firmware ứng dụng `.bin` và các file cần nạp.
+- Dùng `sdkconfig` đi kèm repo làm điểm xuất phát.
+- Nếu CMake đã đặt `IDF_TARGET=esp32c3` và cấu hình đúng, không cần `set-target` mỗi lần build.
+- Chỉ khi thực sự cần đổi/chọn lại target, sao lưu cấu hình trước rồi dùng `idf.py set-target esp32c3`; lệnh này tái tạo cấu hình và có thể thay đổi thiết lập đã lưu.
+- Muốn xem/chỉnh cấu hình: `idf.py menuconfig`, lưu rồi build lại. Không bắt buộc mở menuconfig khi chỉ build lại bản cấu hình đã có.
+- Khi lỗi cấu hình do đường dẫn cache từ máy khác, bỏ cache build bằng `idf.py fullclean`, sau đó `idf.py reconfigure` và `idf.py build`. Nếu công cụ từ chối fullclean vì `build/` không phải thư mục build hợp lệ, di chuyển/đổi tên riêng thư mục `build/` cũ rồi chạy lại; không xóa `main/`, `sdkconfig` hay `dependencies.lock`.
 
-### 7.4. Nạp firmware
+Build thành công cần hiện **`Project build complete`**. Firmware ứng dụng nằm ở `build/<project_name>.bin`; nếu `project()` vẫn là `pbl5_night_light`, file là `build/pbl5_night_light.bin`.
 
-Xem cổng của ESP32 trong **Device Manager → Ports (COM & LPT)**. Ví dụ thiết bị là COM5:
+Nếu lỗi thiếu `esp_diagnostics.h`, hãy kiểm tra manifest, dependency component và `REQUIRES`/`PRIV_REQUIRES`; không bỏ module chẩn đoán chỉ để vượt qua lỗi. Các file `.c` của touch/PM/diagnostics phải có trong `SRCS` của `main/CMakeLists.txt`.
+
+### 7.3. Nạp firmware qua USB
+
+1. Nối ESP32 với máy tính bằng cáp USB **truyền dữ liệu**.
+2. Xem số COM trong **Device Manager → Ports (COM & LPT)**.
+3. Đóng các serial monitor khác đang dùng cùng COM.
+4. Ngắt nhánh adapter +5V vào ESP khi USB đang cấp nguồn, theo mục 4.
+
+Ví dụ board là **COM5**:
 
 ```bat
 idf.py -p COM5 -b 460800 flash monitor
 ```
 
-Thay COM5 bằng cổng thật. Nếu tốc độ nạp không ổn định, thử:
+Thay COM5 bằng cổng thật. Nếu kết nối nạp không ổn định:
 
 ```bat
 idf.py -p COM5 -b 115200 flash monitor
 ```
 
-- Nếu không tự vào chế độ nạp: giữ BOOT, nhấn/thả RESET rồi thả BOOT và nạp lại.
-- Đóng chương trình khác đang giữ cổng COM.
-- Thoát monitor bằng **Ctrl + ]**.
+Nếu không vào download mode, thử giữ BOOT, nhấn/thả RESET rồi thả BOOT và nạp lại.
+
+- Thoát monitor: **Ctrl + ]**.
 - Chỉ mở log, không nạp lại: `idf.py -p COM5 monitor`.
-- Không dùng `erase-flash` như bước build thông thường vì sẽ xóa dữ liệu trong Flash, gồm cấu hình/NVS và có thể cả dữ liệu nhận diện thiết bị.
+- `idf.py monitor` chỉ xem log, không cập nhật firmware đã sửa.
+- Không dùng `erase-flash` trong quy trình chạy thông thường: thao tác này xóa dữ liệu flash, gồm NVS/Wi-Fi và có thể dữ liệu nhận diện thiết bị.
 
-## 8. Kết nối ứng dụng RainMaker/LionePOS
+Lần nạp đầu dùng `idf.py flash` để nạp cả bootloader, partition table và application đúng cấu hình. Không tự lấy một file app `.bin` rồi đoán địa chỉ nạp. Tệp trong `artifacts/` chỉ dùng trực tiếp nếu đi kèm hướng dẫn loại firmware, phiên bản và sơ đồ nạp tương ứng.
 
-1. Nạp firmware và mở monitor.
-2. Khi thiết bị chưa có cấu hình Wi-Fi, theo dõi tên provisioning, QR hoặc PoP mà `app_wifi` in ra.
-3. Mở ứng dụng ESP RainMaker hoặc bản Android LionePOS của dự án, đăng nhập và chọn thêm thiết bị.
-4. Bật Bluetooth và cấp quyền ứng dụng yêu cầu cho quá trình provisioning. Dùng QR hoặc tìm thiết bị theo cơ chế của firmware.
-5. Nhập Wi-Fi **2,4 GHz** và mật khẩu. ESP32-C3 không kết nối Wi-Fi 5 GHz.
-6. Chờ log nhận IP/MQTT và thiết bị xuất hiện trong danh sách; tên thiết bị trong firmware là `Night Light`.
-7. Thử Power, màu, độ sáng, Auto và Timeout.
+## 8. Build app Android và kết nối đèn
 
-PoP phụ thuộc cấu hình provisioning; bản khởi tạo dùng `POP_TYPE_RANDOM`, vì vậy đọc log/QR của đúng thiết bị thay vì tự đoán mật khẩu cố định.
+### 8.1. Mở đúng project Android
 
-Nếu thiết bị đã nhớ Wi-Fi, lần khởi động sau có thể tự kết nối mà không mở provisioning. Khi cần đổi Wi-Fi, dùng cơ chế reset/provisioning thực sự được cài trong `app_wifi`; **không mặc định giữ TTP223 5 giây sẽ reset Wi-Fi** vì bản này dùng giữ để chỉnh độ sáng.
+1. Cài Android Studio và Android SDK theo yêu cầu của project.
+2. Chọn **File → Open** và mở **`D:\PBL5\LionePOS\app_android`**.
+3. Mở đúng thư mục chứa `settings.gradle` hoặc `settings.gradle.kts`, Gradle wrapper và module `app/`. Nếu bản đóng gói có thêm một lớp thư mục, chọn thư mục con chứa các file đó.
+4. Chờ **Gradle Sync** hoàn tất. Không mở `app_android/app/src/main/` như một project độc lập.
+5. Cài SDK mà `compileSdk` trong Gradle yêu cầu. Giữ phiên bản Gradle wrapper/Android Gradle Plugin của repo, tránh tự động nâng cấp cả project trong lần chạy đầu.
+6. Chọn **Gradle JDK** tương thích với plugin và wrapper trong **Settings → Build, Execution, Deployment → Build Tools → Gradle**. Nếu bản app vẫn dùng AGP 7.2.2 và Gradle 7.3.3 như cấu hình phát triển trước, dùng JDK 11 là điểm xuất phát phù hợp; nếu phiên bản đã đổi, theo yêu cầu của bản đó.
+
+`local.properties` chứa đường dẫn Android SDK trên **máy của bạn**; để Android Studio tạo hoặc sửa cho đúng, không giữ nguyên đường dẫn SDK của máy người viết. Nếu Google Services/Firebase được bật mà build báo thiếu `google-services.json` hoặc package không khớp, cần cấu hình phù hợp `applicationId`; xem cấu hình app/release được cung cấp, không chép một file Firebase ngẫu nhiên.
+
+### 8.2. Build và cài lên điện thoại
+
+1. Trên điện thoại Android, bật **Developer options → USB debugging**.
+2. Cắm cáp dữ liệu, đồng ý hộp thoại cấp quyền gỡ lỗi RSA trên điện thoại.
+3. Trong Android Studio, chọn module **app**, chọn thiết bị đang **Online**, bấm **Run ▶**.
+4. Chờ build và cài thành công, rồi mở **LionePOS**.
+
+Một số điện thoại Xiaomi có thêm quyền **Install via USB**. Nếu báo `INSTALL_FAILED_USER_RESTRICTED`, cấp quyền cài đặt theo yêu cầu hệ điều hành, hoặc build APK debug và chuyển sang điện thoại để cài thủ công bằng quyền cài ứng dụng từ nguồn đó.
+
+Có thể build bằng Gradle tại **`app_android/`**, sau khi Android SDK và JDK đã cấu hình:
+
+```bat
+cd /d "D:\PBL5\LionePOS\app_android"
+gradlew.bat assembleDebug
+```
+
+Với project không có product flavor hoặc đường dẫn output tùy chỉnh, APK debug thường nằm tại:
+
+```text
+app_android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+Nếu cấu hình có flavor, tìm APK tương ứng dưới `app/build/outputs/apk/`. Nếu `artifacts/` có APK phát hành đi kèm hướng dẫn, có thể dùng APK đó thay cho tự build; không mặc định repo luôn chứa APK có thể cài ngay.
+
+**Build APK không tự cài app lên điện thoại.** Bấm Run hoặc cài đúng APK mới. Khi app vẫn hiển thị bản cũ, kiểm tra thiết bị đích, `applicationId`, build variant và APK đang mở. Nếu báo chữ ký không tương thích, cần bản ký cùng khóa hoặc gỡ app cũ sau khi cân nhắc mất dữ liệu đăng nhập/cấu hình cục bộ.
+
+### 8.3. Provisioning Wi-Fi và liên kết tài khoản
+
+1. Giữ ESP32 chạy firmware và mở monitor để đọc tên thiết bị provisioning, QR hoặc PoP.
+2. Mở LionePOS, đăng nhập tài khoản RainMaker đúng dịch vụ cloud của firmware.
+3. Chọn dấu **+ / Add device**, bật Bluetooth và cấp quyền app yêu cầu.
+4. Quét QR hoặc tìm thiết bị theo cơ chế provisioning của firmware; dùng PoP của **đúng thiết bị**. Bản mô tả này dùng `POP_TYPE_RANDOM`, không đoán PoP cố định.
+5. Chọn Wi-Fi **2,4 GHz**, nhập mật khẩu. ESP32-C3 không kết nối Wi-Fi 5 GHz.
+6. Chờ thiết bị nhận IP/kết nối RainMaker và xuất hiện **Online** trong app. Tên thiết bị của bản firmware được mô tả là **Night Light**.
+7. Thử Power, màu, độ sáng, Auto và Timeout; sau đó kiểm tra cảm biến theo mục 9.
+
+Nếu Wi-Fi đã được lưu, ESP32 sẽ dùng cấu hình đó ở lần bật nguồn sau; không cần thêm thiết bị mỗi lần khởi động. Khi cần đổi Wi-Fi, dùng cơ chế reset/provisioning thực sự được cài trong `components/app_wifi/`. Không mặc định giữ TTP223 5 giây sẽ reset mạng: bản này dùng giữ để chỉnh độ sáng.
+
+### 8.4. Google Home / Gemini
+
+Sau khi app điều khiển đèn ổn định:
+
+1. Mở Google Home, thêm thiết bị qua **Works with Google**, tìm **ESP RainMaker**.
+2. Liên kết đúng tài khoản RainMaker đang sở hữu đèn; thêm đèn vào Nhà/phòng.
+3. Thử bật/tắt trực tiếp trong Google Home.
+4. Trong Gemini trên điện thoại, dùng cùng tài khoản Google với Google Home và kết nối Google Home trong phần ứng dụng đã kết nối.
+5. Thử lệnh `@Google Home bật Night Light`, đổi màu hoặc độ sáng trong phạm vi firmware cho phép.
+
+Tên app trên điện thoại đã đổi thành LionePOS, nhưng dịch vụ cloud để liên kết vẫn là ESP RainMaker. Việc chỉ đổi logo/tên app không tự tạo một dịch vụ Google Home mới.
 
 ## 9. Sử dụng và kiểm tra cảm biến
 
@@ -368,10 +501,22 @@ Quan sát bộ đếm light-sleep/actual sleep exits tăng qua nhiều lần log
 | App báo Offline | Kiểm tra Wi-Fi 2,4 GHz, Internet/MQTT, log reconnect và tài khoản sở hữu node |
 | OTA từ chối/lỗi layout | Kiểm tra otadata, hai app slot, kích thước binary, phiên bản và chứng chỉ/kết nối |
 
-## 12. Tài liệu tham khảo
+## 12. Phạm vi kiểm thử và giới hạn
+
+- Bản hướng dẫn này được cập nhật theo cấu trúc repository có firmware ở gốc và app trong `app_android/`.
+- Chưa chốt revision RainMaker trong tài liệu nguồn; lockfile cần được giữ cùng source và phiên bản ESP-IDF để hỗ trợ tái lập.
+- Chuyển nguồn USB/adapter hiện cần xử lý thủ công; chưa có mạch tự chọn nguồn/chống cấp ngược được xác nhận.
+- Đồng bộ trạng thái giữa thiết bị, app và dịch vụ bên thứ ba chưa được xác nhận ổn định trong mọi tình huống.
+- PM/light-sleep chưa được kiểm thử đầy đủ ở tất cả chế độ; chưa kết luận mức tiết kiệm năng lượng nếu chưa đo dòng thực tế.
+- README hướng dẫn thao tác; không thay thế kết quả build/flash/đo kiểm trên thiết bị của đúng revision đã tải.
+
+## 13. Tài liệu tham khảo
 
 - [ESP32-C3 DevKitM-1 — hướng dẫn board và các cách cấp nguồn](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c3/esp32-c3-devkitm-1/user_guide.html)
 - [ESP-IDF — bắt đầu với ESP32-C3](https://docs.espressif.com/projects/esp-idf/en/v6.0.2/esp32c3/get-started/)
+- [Android Studio — build và chạy app](https://developer.android.com/studio/run)
+- [Android — chọn JDK cho Gradle](https://developer.android.com/build/jdks)
+- [ESP-IDF Component Manager — dependency manifest](https://docs.espressif.com/projects/idf-component-manager/en/latest/reference/manifest_file.html)
 - [ESP RainMaker — mã nguồn firmware](https://github.com/espressif/esp-rainmaker)
 - [ESP RainMaker — ESP Insights](https://docs.rainmaker.espressif.com/docs/product_overview_section/integrated_solutions/esp-insights/)
 - [ESP RainMaker — OTA dashboard](https://docs.rainmaker.espressif.com/docs/dev/dashboard-cli/dashboard-user-guide-ota/)
@@ -379,4 +524,12 @@ Quan sát bộ đếm light-sleep/actual sleep exits tăng qua nhiều lần log
 
 ---
 
-**Ghi chú tái lập bản build:** khi phát hành repository, bổ sung commit RainMaker đã dùng và giữ `dependencies.lock` của lần build thành công. Có thể lấy commit bằng `git -C "%RMAKER_PATH%" rev-parse HEAD` trong CMD. README không phải báo cáo rằng checkout GitHub hiện tại đã được build/flash lại và kiểm thử phần cứng độc lập.
+**Thông tin nên ghi trong mỗi release:** commit repository, phiên bản ESP-IDF, commit RainMaker, lockfile, loại board/flash và phiên bản APK. Trong CMD, có thể thu thập thông tin tại thư mục gốc bằng:
+
+```bat
+git rev-parse HEAD
+idf.py --version
+git -C "%RMAKER_PATH%" rev-parse HEAD
+```
+
+Nếu tải bằng ZIP, thư mục có thể không có lịch sử Git; xem commit/tag ngay trên trang GitHub tương ứng.
